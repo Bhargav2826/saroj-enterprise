@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -13,6 +13,7 @@ import { fetchProductBySlug } from '../services/productService';
 import { submitInquiry } from '../services/inquiryService';
 import { COMPANY_CONFIG } from '../utils/companyConfig';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { useProductSync } from '../hooks/useProductSync';
 import ProductCard from '../components/ProductCard';
 
 export default function ProductDetailsPage() {
@@ -38,24 +39,29 @@ export default function ProductDetailsPage() {
     product?.shortDescription || 'View generator technical specifications and request a quote.'
   );
 
-  useEffect(() => {
-    const loadProduct = async () => {
-      try {
+  const loadProduct = useCallback(async (silent = false) => {
+    try {
+      if (!silent) {
         setLoading(true);
-        setError('');
         setActiveImageIndex(0);
-        const res = await fetchProductBySlug(slug);
-        setProduct(res.product);
-        setRelatedProducts(res.relatedProducts || []);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Product not found.');
-      } finally {
-        setLoading(false);
       }
-    };
-    loadProduct();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+      setError('');
+      const res = await fetchProductBySlug(slug);
+      setProduct(res.product);
+      setRelatedProducts(res.relatedProducts || []);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Product not found.');
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, [slug]);
+
+  useEffect(() => {
+    loadProduct(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [loadProduct]);
+
+  useProductSync(() => loadProduct(true));
 
   const handleInquirySubmit = async (e) => {
     e.preventDefault();

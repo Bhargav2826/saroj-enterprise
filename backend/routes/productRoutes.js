@@ -9,6 +9,7 @@ const {
 } = require('../controllers/productController');
 const { protect, optionalAuth } = require('../middleware/authMiddleware');
 const upload = require('../middleware/uploadMiddleware');
+const { streamProductEvents } = require('../utils/productEvents');
 
 const router = express.Router();
 
@@ -17,6 +18,7 @@ const productUpload = upload.fields([
   { name: 'additionalImages', maxCount: 6 },
 ]);
 
+router.get('/events', streamProductEvents);
 router.get('/featured', getFeaturedProducts);
 router.get('/', optionalAuth, getProducts);
 router.get('/:slug', optionalAuth, getProductBySlug);

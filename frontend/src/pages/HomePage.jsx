@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -18,6 +18,7 @@ import {
 import { fetchFeaturedProducts } from '../services/productService';
 import { COMPANY_CONFIG } from '../utils/companyConfig';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { useProductSync } from '../hooks/useProductSync';
 import ProductCard from '../components/ProductCard';
 import ProductSkeleton from '../components/ProductSkeleton';
 
@@ -34,21 +35,26 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    const loadFeatured = async () => {
-      try {
-        setLoading(true);
-        setError('');
-        const res = await fetchFeaturedProducts(6);
-        setFeaturedProducts(res.products || []);
-      } catch (err) {
+  const loadFeatured = useCallback(async (silent = false) => {
+    try {
+      if (!silent) setLoading(true);
+      setError('');
+      const res = await fetchFeaturedProducts(6);
+      setFeaturedProducts(res.products || []);
+    } catch (err) {
+      if (!silent) {
         setError(err.response?.data?.message || 'Unable to load featured generators right now.');
-      } finally {
-        setLoading(false);
       }
-    };
-    loadFeatured();
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadFeatured(false);
+  }, [loadFeatured]);
+
+  useProductSync(() => loadFeatured(true));
 
   return (
     <div>

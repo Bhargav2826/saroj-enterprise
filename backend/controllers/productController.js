@@ -3,6 +3,7 @@ const Product = require('../models/Product');
 const asyncHandler = require('../utils/asyncHandler');
 const { generateUniqueSlug } = require('../utils/slugify');
 const { uploadImageBuffer, deleteMultipleImages } = require('../services/cloudinaryService');
+const { broadcastProductChange } = require('../utils/productEvents');
 
 const parseJsonField = (value, fallback = []) => {
   if (Array.isArray(value)) return value;
@@ -78,6 +79,7 @@ const getProducts = asyncHandler(async (req, res) => {
     Product.distinct('category', req.admin ? {} : { isActive: true }),
   ]);
 
+  res.set('Cache-Control', 'no-store');
   res.status(200).json({
     success: true,
     products,
@@ -106,6 +108,7 @@ const getFeaturedProducts = asyncHandler(async (req, res) => {
     .sort({ createdAt: -1 })
     .limit(limit);
 
+  res.set('Cache-Control', 'no-store');
   res.status(200).json({
     success: true,
     products,
@@ -139,6 +142,7 @@ const getProductBySlug = asyncHandler(async (req, res) => {
     .sort({ isFeatured: -1, createdAt: -1 })
     .limit(3);
 
+  res.set('Cache-Control', 'no-store');
   res.status(200).json({
     success: true,
     product,
@@ -189,6 +193,8 @@ const createProduct = asyncHandler(async (req, res) => {
       isActive: parseBoolean(isActive, true),
       isFeatured: parseBoolean(isFeatured, false),
     });
+
+    broadcastProductChange('created', product._id);
 
     res.status(201).json({
       success: true,
@@ -282,6 +288,8 @@ const updateProduct = asyncHandler(async (req, res) => {
       await deleteMultipleImages(removedPublicIds);
     }
 
+    broadcastProductChange('updated', updatedProduct._id);
+
     res.status(200).json({
       success: true,
       message: 'Product updated successfully.',
@@ -315,6 +323,8 @@ const deleteProduct = asyncHandler(async (req, res) => {
   if (publicIds.length > 0) {
     await deleteMultipleImages(publicIds);
   }
+
+  broadcastProductChange('deleted', req.params.id);
 
   res.status(200).json({
     success: true,

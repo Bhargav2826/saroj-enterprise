@@ -4,6 +4,7 @@ import { Search, Filter, AlertCircle, PackageOpen, ChevronLeft, ChevronRight, Re
 import { fetchProducts } from '../services/productService';
 import { COMPANY_CONFIG } from '../utils/companyConfig';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { useProductSync } from '../hooks/useProductSync';
 import ProductCard from '../components/ProductCard';
 import ProductSkeleton from '../components/ProductSkeleton';
 
@@ -32,9 +33,9 @@ export default function ProductsPage() {
     setPage(1);
   }, [searchParams]);
 
-  const loadProducts = useCallback(async () => {
+  const loadProducts = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError('');
       const params = { page, limit: 9 };
       if (selectedCategory && selectedCategory !== 'All') {
@@ -52,15 +53,19 @@ export default function ProductsPage() {
       );
       setCategories(mergedCategories);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load products. Please try again.');
+      if (!silent) {
+        setError(err.response?.data?.message || 'Failed to load products. Please try again.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [page, selectedCategory, searchQuery]);
 
   useEffect(() => {
-    loadProducts();
+    loadProducts(false);
   }, [loadProducts]);
+
+  useProductSync(() => loadProducts(true));
 
   const handleCategoryChange = (category) => {
     setSelectedCategory(category);
